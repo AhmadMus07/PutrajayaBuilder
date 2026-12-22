@@ -363,6 +363,8 @@
       <div class="bg-navy-dark text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-gold/40">
         <span class="text-xs font-semibold text-gold-light">Poster-Style Summary • Ready to screenshot or export</span>
         <div class="flex items-center gap-2">
+          <label for="cabinetNameInput" class="sr-only">Cabinet name</label>
+          <input id="cabinetNameInput" type="text" maxlength="60" placeholder="Cabinet name" class="w-36 sm:w-48 px-2 py-1.5 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-gold focus:outline-none" />
           <button id="btnCopySummary" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white card-transition">
             Copy Text Summary
           </button>
@@ -380,7 +382,7 @@
           <div class="bg-navy text-white px-6 py-5 border-b-4 border-gold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <p class="text-[11px] uppercase tracking-widest text-gold font-bold">Custom Federal Lineup</p>
-              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">My Malaysian Cabinet</h2>
+              <h2 id="posterTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight">My Malaysian Cabinet</h2>
             </div>
             <div class="text-xs text-slate-200 sm:text-right">
               <div id="posterDate" class="font-semibold text-white"></div>
@@ -796,6 +798,8 @@
     };
 
     const STORAGE_KEY = 'my_cabinet_builder_v1';
+    const DEFAULT_CABINET_NAME = 'My Malaysian Cabinet';
+    let cabinetName = DEFAULT_CABINET_NAME;
 
     // =========================================================================
     // 2. STATE MANAGEMENT
@@ -1199,6 +1203,8 @@
 
     function openSummaryModal() {
       const now = new Date();
+      document.getElementById('cabinetNameInput').value = cabinetName;
+      document.getElementById('posterTitle').textContent = getCabinetName();
       document.getElementById('posterDate').textContent = now.toLocaleDateString('en-MY', {
         year: 'numeric', month: 'long', day: 'numeric'
       });
@@ -1230,6 +1236,10 @@
       });
 
       openModal('modalSummary');
+    }
+
+    function getCabinetName() {
+      return cabinetName.trim() || DEFAULT_CABINET_NAME;
     }
 
     // =========================================================================
@@ -1343,9 +1353,14 @@
 
     // Summary & Export
     document.getElementById('btnOpenSummary').addEventListener('click', openSummaryModal);
+    document.getElementById('cabinetNameInput').addEventListener('input', event => {
+      cabinetName = event.target.value;
+      document.getElementById('posterTitle').textContent = getCabinetName();
+    });
 
     document.getElementById('btnCopySummary').addEventListener('click', () => {
-      const lines = ['MY MALAYSIAN CABINET LINEUP', '===========================', ''];
+      const title = `${getCabinetName().toUpperCase()} LINEUP`;
+      const lines = [title, '='.repeat(title.length), ''];
       state.portfolios.forEach(p => {
         const c = getCandidateById(state.assignments[p.id]);
         lines.push(`${p.title}: ${c ? `${c.name} (${c.coalition}-${c.party}, ${c.house})` : 'Vacant'}`);
@@ -1383,7 +1398,8 @@
           logging: false
         });
         const link = document.createElement('a');
-        link.download = `malaysia-cabinet-${new Date().toISOString().slice(0, 10)}.png`;
+        const name = getCabinetName().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'malaysia-cabinet';
+        link.download = `${name}-${new Date().toISOString().slice(0, 10)}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         showToast('Exported cabinet summary as PNG');
