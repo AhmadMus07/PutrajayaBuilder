@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malaysia Cabinet Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#0F2342',
+              light: '#193560',
+              dark: '#09162B'
+            },
+            gold: {
+              DEFAULT: '#D4A017',
+              light: '#F0C54B',
+              soft: '#FDF6E3'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbars for panels */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Drag over highlight */
+    .drop-active {
+      border-color: #D4A017 !important;
+      background-color: #FDF6E3 !important;
+      box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.25);
+      transform: scale(1.01);
+    }
+    /* Subtle transitions */
+    .card-transition {
+      transition: all 0.16s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-navy text-white shadow-md sticky top-0 z-30 border-b-4 border-gold">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gold/20 border border-gold/50 flex items-center justify-center shrink-0">
+          <!-- Parliamentary Dome / Star Emblem SVG -->
+          <svg class="w-6 h-6 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M5 21V9l7-5 7 5v12" />
+            <path d="M9 21v-6h6v6" />
+            <path d="M12 4V2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">
+            Malaysia Cabinet Builder
+          </h1>
+          <p class="text-xs text-slate-300">
+            Dewan Rakyat &amp; Dewan Negara • Interactive Federal Cabinet Simulator
+          </p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnPresetDec2026" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 card-transition">
+          Load Dec 2026 Reshuffle
+        </button>
+        <button id="btnClearCabinet" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 border border-rose-400/30 card-transition">
+          Clear Cabinet
+        </button>
+        <button id="btnOpenSummary" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gold hover:bg-gold-light text-navy shadow-sm card-transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M7 8h10M7 12h10M7 16h6" />
+          </svg>
+          Generate Summary
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Analytics Strip -->
+  <section class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
+      <!-- 1. Filled Portfolios -->
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+          <span>Filled Portfolios</span>
+          <span id="statFilledText" class="text-navy font-bold">0 / 33</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+          <div id="statFilledBar" class="h-full bg-navy rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- 2. Coalition Breakdown Stacked Bar -->
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+          <span>Coalition Breakdown</span>
+          <span id="statUniqueMinisters" class="text-slate-500">0 unique members</span>
+        </div>
+        <div id="statCoalitionBar" class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
+          <!-- Populated dynamically -->
+        </div>
+        <div id="statCoalitionLegend" class="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] font-medium text-slate-600">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 3. Regional Representation -->
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-semibold text-slate-600">Regional Representation</span>
+        <div id="statRegionalPills" class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Peninsular: 0</span>
+          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Sabah: 0</span>
+          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Sarawak: 0</span>
+          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Senator/Fed: 0</span>
+        </div>
+      </div>
+
+      <!-- 4. MP vs Senator vs Custom -->
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-semibold text-slate-600">Composition (Portfolios)</span>
+        <div id="statHousePills" class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+          <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200">MP: 0</span>
+          <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">Senator: 0</span>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">Custom: 0</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile Tab Switcher -->
+  <div class="lg:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2 sticky top-[106px] sm:top-[68px] z-20">
+    <button id="tabCabinet" class="flex-1 py-2 rounded-lg text-xs font-bold bg-navy text-white shadow-sm">
+      Your Cabinet (<span id="mobileTabCount">0</span>)
+    </button>
+    <button id="tabPool" class="flex-1 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">
+      Candidate Pool
+    </button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT PANEL: Candidate Pool -->
+    <aside id="panelPool" class="hidden lg:flex lg:col-span-4 xl:col-span-3 flex-col bg-white rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-110px)] overflow-hidden">
+      <!-- Pool Header -->
+      <div class="p-4 border-b border-slate-200 bg-slate-50/70">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-navy flex items-center gap-1.5">
+            <span>Candidate Pool</span>
+            <span id="poolCountBadge" class="px-1.5 py-0.5 rounded-full text-[11px] bg-navy/10 text-navy font-semibold">0</span>
+          </h2>
+          <button id="btnOpenAddMember" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-navy hover:bg-navy-light text-white card-transition flex items-center gap-1">
+            <span>+ Add Member</span>
+          </button>
+        </div>
+
+        <!-- Search -->
+        <div class="relative mb-2.5">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.3-4.3" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search MP, Senator, party, seat..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold bg-white" />
+        </div>
+
+        <!-- House Filter Pills -->
+        <div class="flex flex-wrap gap-1 mb-2" id="houseFilters">
+          <button data-house="All" class="house-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy text-white">All</button>
+          <button data-house="MP" class="house-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">MP</button>
+          <button data-house="Senator" class="house-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Senator</button>
+          <button data-house="Custom" class="house-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Custom</button>
+        </div>
+
+        <!-- Coalition Filter Pills -->
+        <div class="flex flex-wrap gap-1" id="coalitionFilters">
+          <button data-coalition="All" class="coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-gold text-navy">All</button>
+          <button data-coalition="PH" class="coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">PH</button>
+          <button data-coalition="BN" class="coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">BN</button>
+          <button data-coalition="GPS" class="coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">GPS</button>
+          <button data-coalition="GRS" class="coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">GRS</button>
+          <button data-coalition="PN" class="coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">PN</button>
+          <button data-coalition="Others" class="coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Others</button>
+        </div>
+
+        <p class="mt-2 text-[10px] text-slate-500">
+          Tip: Drag any candidate onto a portfolio slot, or click a portfolio slot to pick from the pool.
+        </p>
+      </div>
+
+      <!-- Scrollable Candidate List -->
+      <div id="candidateList" class="p-3 space-y-2 overflow-y-auto custom-scroll flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: Your Cabinet -->
+    <section id="panelCabinet" class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4">
+      <!-- Cabinet Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-navy">Your Cabinet</h2>
+          <div class="flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+            <button data-slot-filter="all" class="slot-filter-btn px-2.5 py-1 rounded-md bg-white text-navy shadow-sm">All</button>
+            <button data-slot-filter="filled" class="slot-filter-btn px-2.5 py-1 rounded-md text-slate-600">Filled</button>
+            <button data-slot-filter="empty" class="slot-filter-btn px-2.5 py-1 rounded-md text-slate-600">Empty</button>
+          </div>
+        </div>
+        <button id="btnOpenAddPortfolio" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-navy hover:bg-navy-light text-white card-transition flex items-center justify-center gap-1.5">
+          <span>+ Add Custom Portfolio</span>
+        </button>
+      </div>
+
+      <!-- Portfolio Grid -->
+      <div id="portfolioGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-8 border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    Malaysia Cabinet Builder • Civic-tech simulation tool. Saved locally in your browser via <code class="bg-slate-100 px-1 rounded">localStorage</code>.
+  </footer>
+
+  <!-- MODAL: Add Custom Member -->
+  <div id="modalAddMember" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-bold">Add Custom Member / Senator</h3>
+        <button data-close="modalAddMember" class="text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="formAddMember" class="p-5 space-y-3.5 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Full Name *</label>
+          <input id="memName" required type="text" placeholder="e.g. Datuk Dr. Ahmad Rahman" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-gold focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">House / Role</label>
+            <select id="memHouse" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-gold focus:outline-none">
+              <option value="Custom">Custom / Technocrat</option>
+              <option value="Senator">Senator (Dewan Negara)</option>
+              <option value="MP">MP (Dewan Rakyat)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Coalition</label>
+            <select id="memCoalition" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-gold focus:outline-none">
+              <option value="Custom">Custom / Independent</option>
+              <option value="PH">PH</option>
+              <option value="BN">BN</option>
+              <option value="GPS">GPS</option>
+              <option value="GRS">GRS</option>
+              <option value="PN">PN</option>
+              <option value="WARISAN">WARISAN</option>
+              <option value="MUDA">MUDA</option>
+              <option value="IND">IND</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Party / Affiliation</label>
+            <input id="memParty" type="text" placeholder="e.g. Independent / PKR" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-gold focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Region</label>
+            <select id="memRegion" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-gold focus:outline-none">
+              <option value="Federal / Senator">Federal / Senator</option>
+              <option value="Peninsular">Peninsular</option>
+              <option value="Sabah">Sabah</option>
+              <option value="Sarawak">Sarawak</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Constituency / Appointment Note</label>
+          <input id="memConstituency" type="text" placeholder="e.g. Economist / Appointed Senator" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-gold focus:outline-none" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close="modalAddMember" class="px-4 py-2 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg font-bold bg-navy text-white hover:bg-navy-light">Add to Pool</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Rename Custom Portfolio -->
+  <div id="modalPortfolio" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="modalPortfolioTitle" class="text-sm font-bold">Add Custom Portfolio</h3>
+        <button data-close="modalPortfolio" class="text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="formPortfolio" class="p-5 space-y-3.5 text-xs">
+        <input id="editPortfolioId" type="hidden" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Ministry / Portfolio Title *</label>
+          <input id="portfolioTitleInput" required type="text" placeholder="e.g. Minister of Artificial Intelligence" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-gold focus:outline-none" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close="modalPortfolio" class="px-4 py-2 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg font-bold bg-navy text-white hover:bg-navy-light">Save Portfolio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Quick Assign Candidate to Portfolio -->
+  <div id="modalAssign" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">Assign Minister</h3>
+          <p id="assignPortfolioName" class="text-[11px] text-gold-light font-medium"></p>
+        </div>
+        <button data-close="modalAssign" class="text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div class="p-3 border-b border-slate-200 bg-slate-50">
+        <input id="assignSearchInput" type="text" placeholder="Filter candidates by name, party, coalition..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-gold focus:outline-none bg-white" />
+      </div>
+      <div id="assignCandidateList" class="p-3 space-y-2 overflow-y-auto custom-scroll flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Generate Cabinet Summary (Poster Style) -->
+  <div id="modalSummary" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Toolbar -->
+      <div class="bg-navy-dark text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-gold/40">
+        <span class="text-xs font-semibold text-gold-light">Poster-Style Summary • Ready to screenshot or export</span>
+        <div class="flex items-center gap-2">
+          <button id="btnCopySummary" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white card-transition">
+            Copy Text Summary
+          </button>
+          <button id="btnExportJSON" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold hover:bg-gold-light text-navy card-transition">
+            Export JSON
+          </button>
+          <button data-close="modalSummary" class="ml-1 text-slate-300 hover:text-white text-xl leading-none">&times;</button>
+        </div>
+      </div>
+
+      <!-- Poster Content -->
+      <div class="overflow-y-auto custom-scroll flex-1 bg-slate-100 p-4 sm:p-6">
+        <div id="posterContent" class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+          <!-- Poster Header -->
+          <div class="bg-navy text-white px-6 py-5 border-b-4 border-gold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-widest text-gold font-bold">Custom Federal Lineup</p>
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">My Malaysian Cabinet</h2>
+            </div>
+            <div class="text-xs text-slate-200 sm:text-right">
+              <div id="posterDate" class="font-semibold text-white"></div>
+              <div id="posterCount" class="text-gold-light font-bold"></div>
+            </div>
+          </div>
+
+          <!-- Poster Stats -->
+          <div id="posterStats" class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-3 text-xs font-semibold text-slate-700">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Poster Grid -->
+          <div id="posterGrid" class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden bg-navy text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-gold/50">
+    Saved
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CORE DATA (Portfolios & Pre-loaded Malaysian MPs / Senators)
+    // =========================================================================
+    const DEFAULT_PORTFOLIOS = [
+      { id: 'pm', title: 'Prime Minister' },
+      { id: 'dpm1', title: 'Deputy Prime Minister I' },
+      { id: 'dpm2', title: 'Deputy Prime Minister II' },
+      { id: 'finance', title: 'Minister of Finance' },
+      { id: 'home', title: 'Minister of Home Affairs' },
+      { id: 'defence', title: 'Minister of Defence' },
+      { id: 'foreign', title: 'Minister of Foreign Affairs' },
+      { id: 'economy', title: 'Minister of Economy' },
+      { id: 'transport', title: 'Minister of Transport' },
+      { id: 'health', title: 'Minister of Health' },
+      { id: 'education', title: 'Minister of Education' },
+      { id: 'highered', title: 'Minister of Higher Education' },
+      { id: 'digital', title: 'Minister of Digital' },
+      { id: 'comms', title: 'Minister of Communications' },
+      { id: 'miti', title: 'Minister of Investment, Trade and Industry (MITI)' },
+      { id: 'energy', title: 'Minister of Energy Transition and Water Transformation' },
+      { id: 'rural', title: 'Minister of Rural and Regional Development' },
+      { id: 'housing', title: 'Minister of Housing and Local Government' },
+      { id: 'agri', title: 'Minister of Agriculture and Food Security' },
+      { id: 'works', title: 'Minister of Works' },
+      { id: 'mosti', title: 'Minister of Science, Technology and Innovation' },
+      { id: 'women', title: 'Minister of Women, Family and Community Development' },
+      { id: 'tourism', title: 'Minister of Tourism, Arts and Culture' },
+      { id: 'unity', title: 'Minister of National Unity' },
+      { id: 'kpdn', title: 'Minister of Domestic Trade and Cost of Living' },
+      { id: 'kuskop', title: 'Minister of Entrepreneur and Cooperatives Development' },
+      { id: 'nres', title: 'Minister of Natural Resources and Environmental Sustainability' },
+      { id: 'plantation', title: 'Minister of Plantation and Commodities' },
+      { id: 'hr', title: 'Minister of Human Resources' },
+      { id: 'youth', title: 'Minister of Youth and Sports' },
+      { id: 'pmd_law', title: "Minister in the PM's Dept (Law & Institutional Reform)" },
+      { id: 'pmd_ft', title: "Minister in the PM's Dept (Federal Territories)" },
+      { id: 'pmd_ss', title: "Minister in the PM's Dept (Sabah & Sarawak)" },
+      { id: 'pmd_rel', title: "Minister in the PM's Dept (Religious Affairs)" }
+    ];
+
+    const DEFAULT_CANDIDATES = [
+      // PH / BN / GPS / GRS / PN / WARISAN / MUDA MPs
+      { id: 'anwar', name: 'Anwar Ibrahim', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Tambun', region: 'Peninsular' },
+      { id: 'fadillah', name: 'Fadillah Yusof', house: 'MP', party: 'PBB', coalition: 'GPS', constituency: 'Petra Jaya', region: 'Sarawak' },
+      { id: 'zahid', name: 'Ahmad Zahid Hamidi', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Bagan Datuk', region: 'Peninsular' },
+      { id: 'amirudin', name: 'Amirudin Shari', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Gombak', region: 'Peninsular' },
+      { id: 'anthony', name: 'Anthony Loke', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Seremban', region: 'Peninsular' },
+      { id: 'matsabu', name: 'Mohamad Sabu', house: 'MP', party: 'AMANAH', coalition: 'PH', constituency: 'Kota Raja', region: 'Peninsular' },
+      { id: 'ngakorming', name: 'Nga Kor Ming', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Teluk Intan', region: 'Peninsular' },
+      { id: 'tokmat', name: 'Mohamad Hasan', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Rembau', region: 'Peninsular' },
+      { id: 'khaled', name: 'Mohamed Khaled Nordin', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Kota Tinggi', region: 'Peninsular' },
+      { id: 'nanta', name: 'Alexander Nanta Linggi', house: 'MP', party: 'PBB', coalition: 'GPS', constituency: 'Kapit', region: 'Sarawak' },
+      { id: 'hannah', name: 'Hannah Yeoh', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Segambut', region: 'Peninsular' },
+      { id: 'gobind', name: 'Gobind Singh Deo', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Damansara', region: 'Peninsular' },
+      { id: 'dzul', name: 'Dzulkefly Ahmad', house: 'MP', party: 'AMANAH', coalition: 'PH', constituency: 'Kuala Selangor', region: 'Peninsular' },
+      { id: 'fahmi', name: 'Fahmi Fadzil', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Lembah Pantai', region: 'Peninsular' },
+      { id: 'fadhlina', name: 'Fadhlina Sidek', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Nibong Tebal', region: 'Peninsular' },
+      { id: 'chang', name: 'Chang Lih Kang', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Tanjong Malim', region: 'Peninsular' },
+      { id: 'nancy', name: 'Nancy Shukri', house: 'MP', party: 'PBB', coalition: 'GPS', constituency: 'Santubong', region: 'Sarawak' },
+      { id: 'tiong', name: 'Tiong King Sing', house: 'MP', party: 'PDP', coalition: 'GPS', constituency: 'Bintulu', region: 'Sarawak' },
+      { id: 'aaron', name: 'Aaron Ago Dagang', house: 'MP', party: 'PRS', coalition: 'GPS', constituency: 'Kanowit', region: 'Sarawak' },
+      { id: 'armizan', name: 'Armizan Mohd Ali', house: 'MP', party: 'GRS', coalition: 'GRS', constituency: 'Papar', region: 'Sabah' },
+      { id: 'johari', name: 'Johari Abdul Ghani', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Titiwangsa', region: 'Peninsular' },
+      { id: 'steven', name: 'Steven Sim', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Bukit Mertajam', region: 'Peninsular' },
+      { id: 'akmal', name: 'Akmal Nasir', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Johor Bahru', region: 'Peninsular' },
+      { id: 'arthur', name: 'Arthur Joseph Kurup', house: 'MP', party: 'PBRS', coalition: 'BN', constituency: 'Pensiangan', region: 'Sabah' },
+      { id: 'noraini', name: 'Noraini Ahmad', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Parit Sulong', region: 'Peninsular' },
+      { id: 'ramanan', name: 'Ramanan Ramakrishnan', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Sungai Buloh', region: 'Peninsular' },
+      { id: 'mustapha', name: 'Mustapha Sakmud', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Sepanggar', region: 'Sabah' },
+      { id: 'lge', name: 'Lim Guan Eng', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Bagan', region: 'Peninsular' },
+      { id: 'yby', name: 'Yeo Bee Yin', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Puchong', region: 'Peninsular' },
+      { id: 'syahredzan', name: 'Syahredzan Johan', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Bangi', region: 'Peninsular' },
+      { id: 'syedsaddiq', name: 'Syed Saddiq', house: 'MP', party: 'MUDA', coalition: 'MUDA', constituency: 'Muar', region: 'Peninsular' },
+      { id: 'hamzah', name: 'Hamzah Zainudin', house: 'MP', party: 'BERSATU', coalition: 'PN', constituency: 'Larut', region: 'Peninsular' },
+      { id: 'muhyiddin', name: 'Muhyiddin Yassin', house: 'MP', party: 'BERSATU', coalition: 'PN', constituency: 'Pagoh', region: 'Peninsular' },
+      { id: 'wee', name: 'Wee Ka Siong', house: 'MP', party: 'MCA', coalition: 'BN', constituency: 'Ayer Hitam', region: 'Peninsular' },
+      { id: 'saravanan', name: 'M. Saravanan', house: 'MP', party: 'MIC', coalition: 'BN', constituency: 'Tapah', region: 'Peninsular' },
+      { id: 'ismail', name: 'Ismail Sabri Yaakob', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Bera', region: 'Peninsular' },
+      { id: 'azalina', name: 'Azalina Othman Said', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Pengerang', region: 'Peninsular' },
+      { id: 'wanazizah', name: 'Wan Azizah Wan Ismail', house: 'MP', party: 'PKR', coalition: 'PH', constituency: 'Bandar Tun Razak', region: 'Peninsular' },
+      { id: 'kelvin', name: 'Kelvin Yii', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Bandar Kuching', region: 'Sarawak' },
+      { id: 'youngsyefura', name: 'Young Syefura Othman', house: 'MP', party: 'DAP', coalition: 'PH', constituency: 'Bentong', region: 'Peninsular' },
+      { id: 'shahar', name: 'Mohd Shahar Abdullah', house: 'MP', party: 'UMNO', coalition: 'BN', constituency: 'Paya Besar', region: 'Peninsular' },
+      // Senators (Dewan Negara)
+      { id: 'johan', name: 'Johan Mahmood Merican', house: 'Senator', party: 'Technocrat', coalition: 'Custom', constituency: 'Dewan Negara', region: 'Federal / Senator' },
+      { id: 'saifuddin', name: 'Saifuddin Nasution Ismail', house: 'Senator', party: 'PKR', coalition: 'PH', constituency: 'Dewan Negara', region: 'Federal / Senator' },
+      { id: 'zambry', name: 'Zambry Abdul Kadir', house: 'Senator', party: 'UMNO', coalition: 'BN', constituency: 'Dewan Negara', region: 'Federal / Senator' },
+      { id: 'zulkifli', name: 'Dr. Zulkifli Hasan', house: 'Senator', party: 'Technocrat', coalition: 'Custom', constituency: 'Dewan Negara', region: 'Federal / Senator' },
+      { id: 'amirhamzah', name: 'Amir Hamzah Azizan', house: 'Senator', party: 'Technocrat', coalition: 'Custom', constituency: 'Dewan Negara', region: 'Federal / Senator' },
+      { id: 'awangsariyan', name: 'Awang Sariyan', house: 'Senator', party: 'Dewan Negara', coalition: 'Custom', constituency: 'Dewan Negara', region: 'Federal / Senator' }
+    ];
+
+    const PRESET_DEC_2026 = {
+      pm: 'anwar',
+      home: 'anwar',
+      dpm1: 'zahid',
+      dpm2: 'fadillah',
+      energy: 'fadillah',
+      finance: 'johan',
+      defence: 'khaled',
+      foreign: 'tokmat',
+      economy: 'amirhamzah',
+      transport: 'anthony',
+      health: 'dzul',
+      education: 'fadhlina',
+      highered: 'zambry',
+      digital: 'gobind',
+      comms: 'fahmi',
+      miti: 'johari',
+      rural: 'saifuddin',
+      housing: 'ngakorming',
+      agri: 'matsabu',
+      works: 'nanta',
+      mosti: 'chang',
+      women: 'nancy',
+      tourism: 'tiong',
+      unity: 'aaron',
+      kpdn: 'armizan',
+      kuskop: 'noraini',
+      nres: 'akmal',
+      plantation: 'arthur',
+      hr: 'steven',
+      youth: 'hannah',
+      pmd_law: 'amirudin',
+      pmd_ft: 'zaliha',
+      pmd_ss: 'mustapha',
+      pmd_rel: 'zulkifli'
+    };
+
+    const COALITION_STYLES = {
+      PH: { bg: 'bg-rose-100', text: 'text-rose-800', border: 'border-rose-300', bar: '#E11D48' },
+      BN: { bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-300', bar: '#1D4ED8' },
+      GPS: { bg: 'bg-amber-100', text: 'text-amber-900', border: 'border-amber-300', bar: '#D97706' },
+      GRS: { bg: 'bg-sky-100', text: 'text-sky-800', border: 'border-sky-300', bar: '#0284C7' },
+      PN: { bg: 'bg-teal-100', text: 'text-teal-800', border: 'border-teal-300', bar: '#0F766E' },
+      WARISAN: { bg: 'bg-indigo-100', text: 'text-indigo-800', border: 'border-indigo-300', bar: '#4F46E5' },
+      MUDA: { bg: 'bg-slate-200', text: 'text-slate-800', border: 'border-slate-400', bar: '#334155' },
+      IND: { bg: 'bg-purple-100', text: 'text-purple-800', border: 'border-purple-300', bar: '#7C3AED' },
+      Custom: { bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-300', bar: '#059669' }
+    };
+
+    const STORAGE_KEY = 'my_cabinet_builder_v1';
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT
+    // =========================================================================
+    let state = {
+      portfolios: [...DEFAULT_PORTFOLIOS],
+      customMembers: [],
+      assignments: {}, // { portfolioId: candidateId }
+      filters: {
+        search: '',
+        house: 'All',
+        coalition: 'All',
+        slotFilter: 'all'
+      },
+      activeAssignPortfolioId: null
+    };
+
+    function getAllCandidates() {
+      return [...DEFAULT_CANDIDATES, ...state.customMembers];
+    }
+
+    function getCandidateById(id) {
+      return getAllCandidates().find(c => c.id === id) || null;
+    }
+
+    function getPortfolioAssignmentsForCandidate(candidateId) {
+      return Object.entries(state.assignments)
+        .filter(([, cid]) => cid === candidateId)
+        .map(([pid]) => pid);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          portfolios: state.portfolios,
+          customMembers: state.customMembers,
+          assignments: state.assignments
+        }));
+      } catch (e) {
+        console.warn('localStorage save failed', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.portfolios) && parsed.portfolios.length) state.portfolios = parsed.portfolios;
+          if (Array.isArray(parsed.customMembers)) state.customMembers = parsed.customMembers;
+          if (parsed.assignments && typeof parsed.assignments === 'object') state.assignments = parsed.assignments;
+        }
+      } catch (e) {
+        console.warn('localStorage load failed', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function getCoalitionBadgeClass(coalition) {
+      const st = COALITION_STYLES[coalition] || COALITION_STYLES.Custom;
+      return `${st.bg} ${st.text} border ${st.border}`;
+    }
+
+    // =========================================================================
+    // 3. RENDER FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      renderAnalytics();
+      renderCandidatePool();
+      renderPortfolioGrid();
+    }
+
+    function renderAnalytics() {
+      const total = state.portfolios.length;
+      const filledEntries = state.portfolios
+        .map(p => ({ p, c: getCandidateById(state.assignments[p.id]) }))
+        .filter(item => item.c !== null);
+      const filled = filledEntries.length;
+      const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
+
+      document.getElementById('statFilledText').textContent = `${filled} / ${total}`;
+      document.getElementById('statFilledBar').style.width = `${pct}%`;
+      document.getElementById('mobileTabCount').textContent = filled;
+
+      const uniqueIds = new Set(filledEntries.map(item => item.c.id));
+      document.getElementById('statUniqueMinisters').textContent = `${uniqueIds.size} unique member${uniqueIds.size === 1 ? '' : 's'}`;
+
+      // Coalition breakdown
+      const coalCounts = {};
+      filledEntries.forEach(({ c }) => {
+        const key = ['PH', 'BN', 'GPS', 'GRS', 'PN'].includes(c.coalition) ? c.coalition : 'Other';
+        coalCounts[key] = (coalCounts[key] || 0) + 1;
+      });
+      const bar = document.getElementById('statCoalitionBar');
+      const legend = document.getElementById('statCoalitionLegend');
+      bar.innerHTML = '';
+      legend.innerHTML = '';
+      const order = ['PH', 'BN', 'GPS', 'GRS', 'PN', 'Other'];
+      order.forEach(k => {
+        const count = coalCounts[k] || 0;
+        if (count === 0) return;
+        const w = (count / filled) * 100;
+        const color = k === 'Other' ? '#059669' : COALITION_STYLES[k].bar;
+        const seg = document.createElement('div');
+        seg.style.width = `${w}%`;
+        seg.style.backgroundColor = color;
+        seg.title = `${k}: ${count}`;
+        bar.appendChild(seg);
+
+        const item = document.createElement('span');
+        item.className = 'inline-flex items-center gap-1';
+        item.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background:${color}"></span>${k} ${count}`;
+        legend.appendChild(item);
+      });
+      if (filled === 0) {
+        legend.innerHTML = '<span class="text-slate-400">Assign ministers to see coalition mix</span>';
+      }
+
+      // Regional breakdown
+      const reg = { Peninsular: 0, Sabah: 0, Sarawak: 0, 'Federal / Senator': 0 };
+      filledEntries.forEach(({ c }) => {
+        if (reg[c.region] !== undefined) reg[c.region]++;
+        else reg['Federal / Senator']++;
+      });
+      document.getElementById('statRegionalPills').innerHTML = `
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Peninsular: ${reg.Peninsular}</span>
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Sabah: ${reg.Sabah}</span>
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Sarawak: ${reg.Sarawak}</span>
+        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">Sen/Fed: ${reg['Federal / Senator']}</span>
+      `;
+
+      // House breakdown
+      let mp = 0, sen = 0, cus = 0;
+      filledEntries.forEach(({ c }) => {
+        if (c.house === 'MP') mp++;
+        else if (c.house === 'Senator') sen++;
+        else cus++;
+      });
+      document.getElementById('statHousePills').innerHTML = `
+        <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200">MP: ${mp}</span>
+        <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">Senator: ${sen}</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">Custom: ${cus}</span>
+      `;
+    }
+
+    function getFilteredCandidates(overrideSearch) {
+      const q = (overrideSearch !== undefined ? overrideSearch : state.filters.search).trim().toLowerCase();
+      return getAllCandidates().filter(c => {
+        if (overrideSearch === undefined) {
+          if (state.filters.house !== 'All' && c.house !== state.filters.house) return false;
+          if (state.filters.coalition !== 'All') {
+            if (state.filters.coalition === 'Others') {
+              if (['PH', 'BN', 'GPS', 'GRS', 'PN'].includes(c.coalition)) return false;
+            } else if (c.coalition !== state.filters.coalition) return false;
+          }
+        }
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.party.toLowerCase().includes(q) ||
+          c.coalition.toLowerCase().includes(q) ||
+          c.constituency.toLowerCase().includes(q) ||
+          c.region.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function renderCandidatePool() {
+      const list = document.getElementById('candidateList');
+      const filtered = getFilteredCandidates();
+      document.getElementById('poolCountBadge').textContent = filtered.length;
+      list.innerHTML = '';
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No candidates match your filter.</div>`;
+        return;
+      }
+
+      filtered.forEach(c => {
+        const assignedCount = getPortfolioAssignmentsForCandidate(c.id).length;
+        const card = document.createElement('div');
+        card.draggable = true;
+        card.dataset.candidateId = c.id;
+        card.className = 'p-2.5 rounded-xl border border-slate-200 bg-white hover:border-gold hover:shadow-sm cursor-grab active:cursor-grabbing card-transition flex flex-col gap-1';
+
+        card.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', c.id);
+          e.dataTransfer.effectAllowed = 'copy';
+        });
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="font-bold text-xs text-navy leading-snug">${c.name}</div>
+            <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${getCoalitionBadgeClass(c.coalition)}">${c.coalition}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-600">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100 font-semibold text-slate-700">${c.house}</span>
+            <span>${c.party}</span>
+            <span>•</span>
+            <span>${c.constituency}</span>
+          </div>
+          ${assignedCount > 0 ? `<div class="mt-0.5"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-gold-soft text-amber-800 border border-gold/40">Assigned (${assignedCount})</span></div>` : ''}
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function renderPortfolioGrid() {
+      const grid = document.getElementById('portfolioGrid');
+      grid.innerHTML = '';
+
+      const items = state.portfolios.filter(p => {
+        const hasMember = !!getCandidateById(state.assignments[p.id]);
+        if (state.filters.slotFilter === 'filled') return hasMember;
+        if (state.filters.slotFilter === 'empty') return !hasMember;
+        return true;
+      });
+
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">No portfolios in this filter view.</div>`;
+        return;
+      }
+
+      items.forEach(p => {
+        const member = getCandidateById(state.assignments[p.id]);
+        const isCustom = !DEFAULT_PORTFOLIOS.some(dp => dp.id === p.id);
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border card-transition flex flex-col justify-between overflow-hidden ${
+          member ? 'bg-white border-slate-200 shadow-sm hover:border-navy/40' : 'bg-slate-50/70 border-dashed border-slate-300 hover:border-gold'
+        }`;
+
+        // Drag and Drop events
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          card.classList.add('drop-active');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drop-active');
+        });
+        card.addEventListener('drop', e => {
+          e.preventDefault();
+          card.classList.remove('drop-active');
+          const cid = e.dataTransfer.getData('text/plain');
+          if (cid && getCandidateById(cid)) {
+            assignCandidate(p.id, cid);
+          }
+        });
+
+        const assignedCount = member ? getPortfolioAssignmentsForCandidate(member.id).length : 0;
+
+        card.innerHTML = `
+          <div class="px-3.5 py-2.5 bg-navy/5 border-b border-slate-200/70 flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-navy leading-snug">${p.title}</h3>
+            ${isCustom ? `
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-rename="${p.id}" class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:text-navy">Edit</button>
+                <button data-del-port="${p.id}" class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-rose-200 text-rose-600 hover:bg-rose-50">&times;</button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-center">
+            ${member ? `
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-slate-900 leading-tight">${member.name}</div>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                    <span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${getCoalitionBadgeClass(member.coalition)}">${member.coalition}</span>
+                    <span class="font-medium">${member.party}</span>
+                    <span>•</span>
+                    <span>${member.house}</span>
+                    <span>•</span>
+                    <span>${member.constituency}</span>
+                  </div>
+                  ${assignedCount > 1 ? `<div class="mt-1.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold-soft text-amber-800 border border-gold/50">Dual-hatting (${assignedCount} portfolios)</span></div>` : ''}
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button data-assign="${p.id}" class="text-[11px] font-semibold text-navy hover:underline">Swap</button>
+                <button data-clear="${p.id}" class="text-[11px] font-semibold text-rose-600 hover:underline">Clear</button>
+              </div>
+            ` : `
+              <button data-assign="${p.id}" class="w-full py-4 rounded-xl border border-dashed border-slate-300 text-xs font-semibold text-slate-500 hover:text-navy hover:border-gold hover:bg-gold-soft/40 card-transition">
+                + Assign MP / Senator
+              </button>
+            `}
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+
+      // Bind card buttons
+      grid.querySelectorAll('[data-assign]').forEach(btn => {
+        btn.addEventListener('click', () => openAssignModal(btn.dataset.assign));
+      });
+      grid.querySelectorAll('[data-clear]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          delete state.assignments[btn.dataset.clear];
+          saveState();
+          renderAll();
+        });
+      });
+      grid.querySelectorAll('[data-rename]').forEach(btn => {
+        btn.addEventListener('click', () => openPortfolioModal(btn.dataset.rename));
+      });
+      grid.querySelectorAll('[data-del-port]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pid = btn.dataset.delPort;
+          state.portfolios = state.portfolios.filter(x => x.id !== pid);
+          delete state.assignments[pid];
+          saveState();
+          renderAll();
+          showToast('Custom portfolio removed');
+        });
+      });
+    }
+
+    function assignCandidate(portfolioId, candidateId) {
+      state.assignments[portfolioId] = candidateId;
+      saveState();
+      renderAll();
+      const c = getCandidateById(candidateId);
+      const p = state.portfolios.find(x => x.id === portfolioId);
+      if (c && p) showToast(`Assigned ${c.name} to ${p.title}`);
+    }
+
+    // =========================================================================
+    // 4. MODALS
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    function openAssignModal(portfolioId) {
+      state.activeAssignPortfolioId = portfolioId;
+      const p = state.portfolios.find(x => x.id === portfolioId);
+      document.getElementById('assignPortfolioName').textContent = p ? p.title : '';
+      document.getElementById('assignSearchInput').value = '';
+      renderAssignList('');
+      openModal('modalAssign');
+    }
+
+    function renderAssignList(q) {
+      const container = document.getElementById('assignCandidateList');
+      const items = getFilteredCandidates(q);
+      container.innerHTML = '';
+      items.forEach(c => {
+        const count = getPortfolioAssignmentsForCandidate(c.id).length;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-gold hover:bg-gold-soft/40 flex items-center justify-between gap-2 card-transition';
+        row.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-navy">${c.name}</div>
+            <div class="text-[11px] text-slate-600">${c.house} • ${c.party} • ${c.constituency}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${count > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gold-soft text-amber-800 border border-gold/40">${count}×</span>` : ''}
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${getCoalitionBadgeClass(c.coalition)}">${c.coalition}</span>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          assignCandidate(state.activeAssignPortfolioId, c.id);
+          closeModal('modalAssign');
+        });
+        container.appendChild(row);
+      });
+    }
+
+    function openPortfolioModal(editId) {
+      const titleEl = document.getElementById('modalPortfolioTitle');
+      const idEl = document.getElementById('editPortfolioId');
+      const inputEl = document.getElementById('portfolioTitleInput');
+      if (editId) {
+        const p = state.portfolios.find(x => x.id === editId);
+        titleEl.textContent = 'Rename Custom Portfolio';
+        idEl.value = editId;
+        inputEl.value = p ? p.title : '';
+      } else {
+        titleEl.textContent = 'Add Custom Portfolio';
+        idEl.value = '';
+        inputEl.value = '';
+      }
+      openModal('modalPortfolio');
+      setTimeout(() => inputEl.focus(), 50);
+    }
+
+    function openSummaryModal() {
+      const now = new Date();
+      document.getElementById('posterDate').textContent = now.toLocaleDateString('en-MY', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      });
+
+      const filled = state.portfolios.filter(p => getCandidateById(state.assignments[p.id])).length;
+      document.getElementById('posterCount').textContent = `${filled} / ${state.portfolios.length} Portfolios Filled`;
+
+      // Poster Stats
+      document.getElementById('posterStats').innerHTML =
+        document.getElementById('statRegionalPills').innerHTML +
+        '<span class="text-slate-300">|</span>' +
+        document.getElementById('statHousePills').innerHTML;
+
+      // Poster Grid
+      const grid = document.getElementById('posterGrid');
+      grid.innerHTML = '';
+      state.portfolios.forEach(p => {
+        const c = getCandidateById(state.assignments[p.id]);
+        const cell = document.createElement('div');
+        cell.className = `p-2.5 rounded-xl border ${c ? 'bg-slate-50/80 border-slate-200' : 'bg-white border-dashed border-slate-200 opacity-60'}`;
+        cell.innerHTML = `
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">${p.title}</div>
+          ${c ? `
+            <div class="font-bold text-navy mt-0.5">${c.name}</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">${c.coalition} (${c.party}) • ${c.house}</div>
+          ` : `<div class="text-slate-400 italic mt-0.5">Vacant</div>`}
+        `;
+        grid.appendChild(cell);
+      });
+
+      openModal('modalSummary');
+    }
+
+    // =========================================================================
+    // 5. EVENT LISTENERS
+    // =========================================================================
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.filters.search = e.target.value;
+      renderCandidatePool();
+    });
+
+    document.getElementById('assignSearchInput').addEventListener('input', e => {
+      renderAssignList(e.target.value);
+    });
+
+    document.querySelectorAll('.house-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filters.house = btn.dataset.house;
+        document.querySelectorAll('.house-pill').forEach(b => {
+          b.className = 'house-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        btn.className = 'house-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy text-white';
+        renderCandidatePool();
+      });
+    });
+
+    document.querySelectorAll('.coal-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filters.coalition = btn.dataset.coalition;
+        document.querySelectorAll('.coal-pill').forEach(b => {
+          b.className = 'coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        btn.className = 'coal-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-gold text-navy';
+        renderCandidatePool();
+      });
+    });
+
+    document.querySelectorAll('.slot-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filters.slotFilter = btn.dataset.slotFilter;
+        document.querySelectorAll('.slot-filter-btn').forEach(b => {
+          b.className = 'slot-filter-btn px-2.5 py-1 rounded-md text-slate-600';
+        });
+        btn.className = 'slot-filter-btn px-2.5 py-1 rounded-md bg-white text-navy shadow-sm';
+        renderPortfolioGrid();
+      });
+    });
+
+    // Presets
+    document.getElementById('btnPresetDec2026').addEventListener('click', () => {
+      state.assignments = {};
+      Object.entries(PRESET_DEC_2026).forEach(([pid, cid]) => {
+        if (getCandidateById(cid)) state.assignments[pid] = cid;
+      });
+      saveState();
+      renderAll();
+      showToast('Loaded Dec 2026 Reshuffle preset');
+    });
+
+    document.getElementById('btnClearCabinet').addEventListener('click', () => {
+      state.assignments = {};
+      saveState();
+      renderAll();
+      showToast('Cabinet cleared');
+    });
+
+    // Add Member
+    document.getElementById('btnOpenAddMember').addEventListener('click', () => {
+      document.getElementById('formAddMember').reset();
+      openModal('modalAddMember');
+    });
+
+    document.getElementById('formAddMember').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('memName').value.trim();
+      if (!name) return;
+      const member = {
+        id: 'custom_' + Date.now(),
+        name,
+        house: document.getElementById('memHouse').value,
+        coalition: document.getElementById('memCoalition').value,
+        party: document.getElementById('memParty').value.trim() || 'Independent',
+        region: document.getElementById('memRegion').value,
+        constituency: document.getElementById('memConstituency').value.trim() || 'Appointed'
+      };
+      state.customMembers.unshift(member);
+      saveState();
+      renderAll();
+      closeModal('modalAddMember');
+      showToast(`Added ${member.name} to Candidate Pool`);
+    });
+
+    // Add / Edit Portfolio
+    document.getElementById('btnOpenAddPortfolio').addEventListener('click', () => openPortfolioModal(null));
+    document.getElementById('formPortfolio').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('portfolioTitleInput').value.trim();
+      if (!title) return;
+      const editId = document.getElementById('editPortfolioId').value;
+      if (editId) {
+        const p = state.portfolios.find(x => x.id === editId);
+        if (p) p.title = title;
+        showToast('Portfolio renamed');
+      } else {
+        state.portfolios.push({ id: 'port_' + Date.now(), title });
+        showToast('Custom portfolio added');
+      }
+      saveState();
+      renderAll();
+      closeModal('modalPortfolio');
+    });
+
+    // Summary & Export
+    document.getElementById('btnOpenSummary').addEventListener('click', openSummaryModal);
+
+    document.getElementById('btnCopySummary').addEventListener('click', () => {
+      const lines = ['MY MALAYSIAN CABINET LINEUP', '===========================', ''];
+      state.portfolios.forEach(p => {
+        const c = getCandidateById(state.assignments[p.id]);
+        lines.push(`${p.title}: ${c ? `${c.name} (${c.coalition}-${c.party}, ${c.house})` : 'Vacant'}`);
+      });
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Text summary copied to clipboard!');
+      } catch (err) {
+        showToast('Copy failed—please select text manually.');
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById('btnExportJSON').addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        cabinet: state.portfolios.map(p => ({
+          portfolio: p.title,
+          minister: getCandidateById(state.assignments[p.id])
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'malaysia-cabinet.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported malaysia-cabinet.json');
+    });
+
+    // Mobile Tabs
+    const tabCabinet = document.getElementById('tabCabinet');
+    const tabPool = document.getElementById('tabPool');
+    const panelCabinet = document.getElementById('panelCabinet');
+    const panelPool = document.getElementById('panelPool');
+
+    tabCabinet.addEventListener('click', () => {
+      panelCabinet.classList.remove('hidden');
+      panelPool.classList.add('hidden');
+      panelPool.classList.remove('flex');
+      tabCabinet.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-navy text-white shadow-sm';
+      tabPool.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+    });
+
+    tabPool.addEventListener('click', () => {
+      panelPool.classList.remove('hidden');
+      panelPool.classList.add('flex');
+      panelCabinet.classList.add('hidden');
+      tabPool.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-navy text-white shadow-sm';
+      tabCabinet.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+    });
+
+    // =========================================================================
+    // 6. INIT
+    // =========================================================================
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
