@@ -316,7 +316,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Add / Rename Custom Portfolio -->
+  <!-- MODAL: Add / Rename Portfolio -->
   <div id="modalPortfolio" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
       <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between">
@@ -331,7 +331,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" data-close="modalPortfolio" class="px-4 py-2 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg font-bold bg-navy text-white hover:bg-navy-light">Save Portfolio</button>
+          <button id="btnSavePortfolio" type="submit" class="px-4 py-2 rounded-lg font-bold bg-navy text-white hover:bg-navy-light">Save Portfolio</button>
         </div>
       </form>
     </div>
@@ -1055,13 +1055,13 @@
 
         card.innerHTML = `
           <div class="px-3.5 py-2.5 bg-navy/5 border-b border-slate-200/70 flex items-center justify-between gap-2">
-            <h3 class="text-xs font-bold text-navy leading-snug">${p.title}</h3>
-            ${isCustom ? `
-              <div class="flex items-center gap-1 shrink-0">
-                <button data-rename="${p.id}" class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:text-navy">Edit</button>
+            <h3 data-portfolio-title class="text-xs font-bold text-navy leading-snug"></h3>
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-rename="${p.id}" class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:text-navy">Edit name</button>
+              ${isCustom ? `
                 <button data-del-port="${p.id}" class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-rose-200 text-rose-600 hover:bg-rose-50">&times;</button>
-              </div>
-            ` : ''}
+              ` : ''}
+            </div>
           </div>
           <div class="p-3.5 flex-1 flex flex-col justify-center">
             ${member ? `
@@ -1090,6 +1090,7 @@
             `}
           </div>
         `;
+        card.querySelector('[data-portfolio-title]').textContent = p.title;
 
         grid.appendChild(card);
       });
@@ -1183,15 +1184,18 @@
       const titleEl = document.getElementById('modalPortfolioTitle');
       const idEl = document.getElementById('editPortfolioId');
       const inputEl = document.getElementById('portfolioTitleInput');
+      const saveButton = document.getElementById('btnSavePortfolio');
       if (editId) {
         const p = state.portfolios.find(x => x.id === editId);
-        titleEl.textContent = 'Rename Custom Portfolio';
+        titleEl.textContent = 'Rename Ministry / Portfolio';
         idEl.value = editId;
         inputEl.value = p ? p.title : '';
+        saveButton.textContent = 'Save Name';
       } else {
         titleEl.textContent = 'Add Custom Portfolio';
         idEl.value = '';
         inputEl.value = '';
+        saveButton.textContent = 'Save Portfolio';
       }
       openModal('modalPortfolio');
       setTimeout(() => inputEl.focus(), 50);
