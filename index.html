@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PutrajayaBuilder</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -365,8 +366,8 @@
           <button id="btnCopySummary" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white card-transition">
             Copy Text Summary
           </button>
-          <button id="btnExportJSON" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold hover:bg-gold-light text-navy card-transition">
-            Export JSON
+          <button id="btnExportPNG" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold hover:bg-gold-light text-navy card-transition">
+            Export PNG
           </button>
           <button data-close="modalSummary" class="ml-1 text-slate-300 hover:text-white text-xl leading-none">&times;</button>
         </div>
@@ -1362,22 +1363,37 @@
       document.body.removeChild(ta);
     });
 
-    document.getElementById('btnExportJSON').addEventListener('click', () => {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        cabinet: state.portfolios.map(p => ({
-          portfolio: p.title,
-          minister: getCandidateById(state.assignments[p.id])
-        }))
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'malaysia-cabinet.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Exported malaysia-cabinet.json');
+    document.getElementById('btnExportPNG').addEventListener('click', async () => {
+      const button = document.getElementById('btnExportPNG');
+      const poster = document.getElementById('posterContent');
+
+      if (typeof html2canvas !== 'function') {
+        showToast('PNG exporter could not load. Please refresh and try again.');
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Exporting...';
+
+      try {
+        const canvas = await html2canvas(poster, {
+          backgroundColor: '#ffffff',
+          scale: 2,
+          useCORS: true,
+          logging: false
+        });
+        const link = document.createElement('a');
+        link.download = `malaysia-cabinet-${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Exported cabinet summary as PNG');
+      } catch (err) {
+        console.error(err);
+        showToast('PNG export failed. Please try again.');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Export PNG';
+      }
     });
 
     // Mobile Tabs
